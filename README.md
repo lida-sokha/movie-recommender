@@ -1,117 +1,165 @@
-# Movie Recommender
+# 🎬 Movie Recommender
 
-A movie recommendation site built around your pre-trained SVD model. Pick a
-movie you like, and it finds the closest matches using the model's learned
-movie vectors, then shows them as cards with poster, title, and genre.
+A movie recommendation website powered by a machine learning model. Search for a movie you like, and it instantly finds similar ones — complete with posters, genres, and trailers.
+
+---
 
 ## How it works
 
-Your `recommender_model.pkl` is a matrix-factorization (SVD) model trained on
-user ratings. It only contains `movieId` + `title` for each movie — no
-posters or genres — so the architecture has two parts:
-
 ```
-Next.js frontend  --search/recommend-->  FastAPI backend (loads your model)
-       |
-       +--poster + genre lookup-->  TMDB API
+You type a movie → backend finds similar movies → TMDB adds posters & genres → you see the results
 ```
 
-- **backend/** — a small FastAPI service that loads the pickle once at
-  startup and exposes `/search`, `/featured`, and `/similar/{movieId}`.
-  This has to be Python because the model is a numpy/joblib object —
-  Next.js can't load it directly.
-- **frontend/** — the Next.js (App Router) site. Its API routes call the
-  FastAPI backend for recommendations, then enrich each result with a
-  poster and genre from TMDB (matched by title, since the model has no
-  TMDB id).
+The project has two parts running at the same time:
 
-The recommendation logic is **item-based**: given a movie, it compares that
-movie's latent vector (from `svd_components`) against every other movie's
-vector with cosine similarity, and returns the closest ones. This works for
-any visitor, no login or rating history needed.
+- **Backend** (Python) — loads the recommendation model and finds similar movies
+- **Frontend** (Next.js) — the website you see in the browser
 
-One honest caveat: similarity quality depends on how many ratings a movie
-had in the original training data. Popular titles (Inception, Toy Story)
-return very clean, sensible matches. Obscure or rarely-rated movies can
-return noisy, unrelated results — that's inherent to collaborative
-filtering, not a bug you need to fix.
+---
 
-## 1. Get a free TMDB API key
+## Before you start
 
-Posters and genres come from [TMDB](https://www.themoviedb.org/), which is
-free for this kind of use:
+You need these installed on your computer:
 
-1. Create an account at https://www.themoviedb.org/signup
-2. Go to **Settings → API → Create** and request a **Developer** key
-   (choose "personal/non-commercial" use; for "Application URL" you can
-   put `http://localhost` since you don't have a deployed site yet)
-3. Copy the **API Key (v3 auth)** — a 32-character string, not the longer
-   "Read Access Token"
+- [Python 3.10+](https://www.python.org/downloads/)
+- [Node.js 18+](https://nodejs.org/)
+- A free TMDB API key (for movie posters and genres)
 
-## 2. Run the backend
+---
 
-```bash
-cd backend
-python3 -m venv venv && source venv/bin/activate   # optional but recommended
+## Step 1 — Get a free TMDB API key
+
+TMDB is a free movie database that provides posters and genres.
+
+1. Sign up at [themoviedb.org/signup](https://www.themoviedb.org/signup)
+2. Go to **Settings → API → Create**
+3. Choose **Developer** (personal/non-commercial)
+4. Fill in the form — for "Application URL" just put `http://localhost`
+5. Copy the **API Key (v3 auth)** — it looks like `a1b2c3d4e5f6...` (32 characters)
+
+---
+
+## Step 2 — Start the backend
+
+Open a terminal and run:
+
+```powershell
+cd movie-recommender\backend
+.\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 uvicorn app:app --reload --port 8000
 ```
 
-Check it worked: open http://localhost:8000/health — you should see
-`{"status":"ok"}`. The model takes ~1-2 seconds to load on startup.
+> **On Mac/Linux?** Use `source venv/bin/activate` instead of the `Activate.ps1` line.
 
-## 3. Run the frontend
+✅ It's working when you see:
 
-```bash
-cd frontend
+```
+Application startup complete.
+Uvicorn running on http://127.0.0.1:8000
+```
+
+You can also open http://localhost:8000/health in your browser — it should show `{"status":"ok"}`.
+
+⚠️ **Keep this terminal open** — closing it stops the backend.
+
+---
+
+## Step 3 — Start the frontend
+
+Open a **second terminal** and run:
+
+```powershell
+cd movie-recommender\frontend
 npm install
-cp .env.local.example .env.local
-# edit .env.local and paste your TMDB key into TMDB_API_KEY
+```
+
+Then create your environment file:
+
+```powershell
+copy .env.local.example .env.local
+```
+
+Open `.env.local` in any text editor and paste your TMDB key:
+
+```
+TMDB_API_KEY=paste_your_key_here
+BACKEND_URL=http://localhost:8000
+```
+
+Then start the site:
+
+```powershell
 npm run dev
 ```
 
-Open http://localhost:3000 — you'll see a homepage with a curated set of
-well-known movies, plus a search box. Type a movie title, pick it from the
-dropdown, and you'll get a grid of similar movies with posters, titles, and
-genres.
+✅ It's working when you see:
+
+```
+Ready in ...ms
+Local: http://localhost:3000
+```
+
+Open http://localhost:3000 in your browser.
+
+⚠️ **Keep this terminal open too** — you now have two terminals running.
+
+---
+
+## Using the site
+
+| Feature                    | How to use it                                                  |
+| -------------------------- | -------------------------------------------------------------- |
+| **Find similar movies**    | Type a movie in the search box → pick it → see recommendations |
+| **Browse all movies**      | Scroll the homepage grid, click "Load more" for more           |
+| **View details & trailer** | Click any movie card                                           |
+| **Trending page**          | Click "Trending" in the navigation                             |
+| **Go back**                | Click the back button on any page                              |
+
+---
 
 ## Project structure
 
 ```
-backend/
-  app.py              FastAPI app: model loading + search/similar endpoints
-  requirements.txt
-  recommender_model.pkl
-
-frontend/
-  app/
-    page.tsx           Main page (search + results grid)
-    api/search/route.ts      proxies title search to the backend
-    api/recommend/route.ts   proxies similarity + enriches with TMDB
-    api/featured/route.ts    homepage's curated suggestions, enriched
-    layout.tsx, globals.css  fonts, theme, the filmstrip motif
-  components/
-    SearchBar.tsx        debounced autocomplete input
-    MovieCard.tsx         poster + title + genre + match % card
-  lib/
-    tmdb.ts             TMDB title search, genre lookup/cache
-    types.ts
-  .env.local.example
+movie-recommender/
+├── backend/
+│   ├── app.py                  # The API server
+│   ├── requirements.txt        # Python packages needed
+│   └── recommender_model.pkl   # Your trained ML model
+│
+└── frontend/
+    ├── app/
+    │   ├── page.tsx            # Homepage
+    │   ├── movie/[id]/         # Movie detail page (trailer + overview)
+    │   └── api/                # API routes (connect backend to frontend)
+    ├── components/
+    │   ├── MovieCard.tsx       # The movie poster card
+    │   ├── SearchBar.tsx       # The search input with autocomplete
+    │   └── Navigation.tsx      # Top nav and bottom tab bar
+    ├── lib/
+    │   ├── tmdb.ts             # Fetches posters and genres from TMDB
+    │   └── types.ts            # TypeScript types
+    └── .env.local              # Your API keys (never commit this)
 ```
 
-## Next steps you might want
+---
 
-- **Deploy it**: the backend can go on Render/Railway/Fly.io (anything that
-  runs a long-lived Python process — the model needs to stay in memory);
-  the frontend deploys easily to Vercel. Set `BACKEND_URL` on the frontend
-  to your deployed backend's URL.
-- **"Simulate a user" mode**: `user_factors` in the model isn't used yet —
-  it would let you add a second mode where picking a user index shows what
-  that specific trained user would be predicted to rate highly, rather than
-  "movies similar to this one."
-- **Better TMDB matching**: right now movies are matched to TMDB by title
-  text only, so a few might pull the wrong poster (e.g. a remake or stage
-  adaptation with the same name). If you can get a `links.csv` style
-  mapping of `movieId -> tmdbId` from wherever your model's training data
-  came from, swapping that in for the title search would make every match
-  exact.
+## Troubleshooting
+
+**"Couldn't reach the recommender"**
+→ The backend isn't running. Go to your first terminal and start it again.
+
+**Movies show "No poster found"**
+→ Your TMDB API key might be wrong or missing. Check `.env.local`.
+
+**`source` is not recognized** (Windows)
+→ Use `.\venv\Scripts\Activate.ps1` instead.
+
+**Page shows a blank grid**
+→ Both the backend and frontend need to be running at the same time.
+
+---
+
+## Stopping the servers
+
+Press `Ctrl + C` in each terminal to stop the backend and frontend.
