@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background-color: #15110d;
+  background-image: radial-gradient(circle at 50% 0%, rgba(216, 163, 61, 0.08), transparent 60%);
+}
+
+/* Signature element: a strip of film-reel sprocket holes, used to frame the
+   results section like a literal filmstrip. Built from a repeating gradient
+   so it scales to any width without image assets. */
+.filmstrip-edge {
+  height: 14px;
+  background-image: radial-gradient(circle, #15110d 4px, transparent 4.5px);
+  background-size: 28px 14px;
+  background-repeat: repeat-x;
+  background-position: 8px center;
+  background-color: #2b2118;
+}
+
+@media (max-width: 640px) {
+  .filmstrip-edge {
+    background-size: 20px 14px;
+    background-position: 6px center;
+  }
+}
+
+/* Marquee bulb pulse: a subtle ring that "lights up" when the search input
+   is focused, echoing a cinema marquee letter-board. */
+@keyframes bulb-glow {
+
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(155, 93, 229, 0.45);
+  }
+
+  50% {
+    box-shadow: 0 0 0 6px rgba(155, 93, 229, 0.12);
+  }
+}
+
+.marquee-focus:focus-within {
+  animation: bulb-glow 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-focus:focus-within {
+    animation: none;
+  }
+}
+
+::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: #4a3a26;
+  border-radius: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}

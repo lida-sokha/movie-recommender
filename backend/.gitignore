@@ -1,0 +1,16 @@
+# Model file — large and may contain proprietary training data
+recommender_model.pkl
+
+# Python virtual environment
+venv/
+env/
+.env
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Logs
+*.log
+uvicorn.log
